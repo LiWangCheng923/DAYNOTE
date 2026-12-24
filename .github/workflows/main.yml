@@ -10,8 +10,16 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Extract source
+        run: |
+          mkdir -p source
+          unzip -o DayNote-source.zip -d source
+          ls -la source
+          test -f source/app/build.gradle.kts
+          test -f source/settings.gradle.kts
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -24,24 +32,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check Android SDK
+      - name: Install Android SDK
         run: |
-          echo "Android SDK: $ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
-          ls "$ANDROID_HOME/build-tools"
-
-      - name: Install SDK packages
-        shell: bash
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build APK
-        run: gradle :app:assembleDebug --stacktrace
+        working-directory: source
+        run: gradle :app:assembleDebug --console=plain
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DayNote-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: source/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
